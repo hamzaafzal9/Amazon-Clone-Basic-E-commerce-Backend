@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Seller Dashboard - Amazon Clone{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4 border-bottom pb-2">Seller Dashboard</h2>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Manage Orders</h5>
+                    <button class="btn btn-sm btn-light" onclick="location.reload()">Refresh 🔄</button>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer ID</th>
+                                <th>Total</th>
+                                <th>Date</th>
+                                <th>Current Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-table">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", async () => {
+        const table = document.getElementById("orders-table");
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            window.location.href = "/login";
+            return;
+        }
+
+        try {
+            // Re-using the 'my-orders' endpoint for demonstration.
+            // In a real app, you would have a specific endpoint to fetch all orders for a seller.
+            const response = await fetch("/orders/my-orders", {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+
+            const orders = await response.json();
+
+            if (orders.length === 0) {
+                table.innerHTML = `<tr><td colspan="6" class="text-center py-4">No orders found.</td></tr>`;
+                return;
+            }
+
+            let html = "";
+            orders.forEach(order => {
+                let badgeClass = "bg-warning text-dark";
+                if (order.status === "Shipped") badgeClass = "bg-primary";
+                if (order.status === "Delivered") badgeClass = "bg-success";
+
+                html += `
+            <tr>
+                <td>#${order.id}</td>
+                <td>User ${order.customer_id}</td>
+                <td>$${(order.total_amount / 100).toFixed(2)}</td>
+                <td>${new Date(order.created_at).toLocaleDateString()}</td>
+                <td><span class="badge ${badgeClass}">${order.status}</span></td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-primary" onclick="updateStatus(${order.id}, 'Shipped')">Ship 🚚</button>
+                        <button class="btn btn-outline-success" onclick="updateStatus(${order.id}, 'Delivered')">Deliver ✅</button>
+                    </div>
+                </td>
+            </tr>
+            `;
+            });
+            table.innerHTML = html;
+
+        } catch (err) {
+            console.error(err);
+        }
+    });
+
+    async function updateStatus(orderId, newStatus) {
+        const token = localStorage.getItem("token");
+        if (!confirm(`Mark Order #${orderId} as ${newStatus}?`)) return;
+
+        try {
+            const response = await fetch(`/orders/${orderId}/status`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+
+            if (response.ok) {
+                alert("Status Updated!");
+                location.reload();
+            } else {
+                alert("Failed to update status");
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - Amazon Clone{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-dark">Home</a></li>
+            <li class="breadcrumb-item active">{{ product.category }}</li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-5 text-center">
+            <img src="{{ product.image_url }}" alt="{{ product.name }}" class="img-fluid shadow-sm rounded border"
+                style="max-height: 400px;">
+        </div>
+
+        <div class="col-md-7">
+            <h1 class="fw-bold">{{ product.name }}</h1>
+            <p class="text-muted">Category: <span class="badge bg-secondary">{{ product.category }}</span></p>
+
+            <h3 class="text-danger fw-bold my-3">${{ product.price / 100 }}</h3>
+
+            <p class="lead">{{ product.description }}</p>
+
+            <div class="d-flex align-items-center mt-4">
+                <span class="me-3 fw-bold">Stock: {{ product.stock_quantity }} available</span>
+            </div>
+
+            <hr>
+
+            <div class="d-grid gap-2 d-md-block mt-4">
+                <button
+                    onclick="addToCart('{{ product.id }}', '{{ product.name }}', '{{ product.price }}', '{{ product.image_url }}')"
+                    class="btn btn-warning btn-lg px-5 fw-bold">
+                    Add to Cart 🛒
+                </button>
+                <a href="/" class="btn btn-outline-secondary btn-lg px-4">Back to Shop</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-md-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h4 class="mb-0">Customer Reviews</h4>
+                </div>
+                <div class="card-body">
+
+                    {% if product.reviews %}
+                    {% for review in product.reviews %}
+                    <div class="mb-3 border-bottom pb-2">
+                        <div class="d-flex align-items-center mb-1">
+                            <span class="badge bg-success me-2">{{ review.rating }} ★</span>
+                            <span class="text-muted small">{{ review.created_at.strftime('%Y-%m-%d') }}</span>
+                        </div>
+                        <p class="mb-0">{{ review.comment }}</p>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-muted fst-italic">No reviews yet. Be the first to review!</p>
+                    {% endif %}
+
+                    <hr class="my-4">
+                    <h5>Write a Review</h5>
+                    <form id="reviewForm" class="mt-3">
+                        <div class="mb-3">
+                            <label class="form-label">Rating</label>
+                            <select class="form-select" id="rating" style="width: 150px;">
+                                <option value="5">5 - Excellent</option>
+                                <option value="4">4 - Good</option>
+                                <option value="3">3 - Average</option>
+                                <option value="2">2 - Poor</option>
+                                <option value="1">1 - Terrible</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Comment</label>
+                            <textarea class="form-control" id="comment" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Review</button>
+                        <div id="review-msg" class="mt-2"></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Review Submission Logic
+    document.getElementById("reviewForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const token = localStorage.getItem("token");
+        const msg = document.getElementById("review-msg");
+
+        if (!token) {
+            alert("Please login to write a review.");
+            window.location.href = "/login";
+            return;
+        }
+
+        const rating = document.getElementById("rating").value;
+        const comment = document.getElementById("comment").value;
+        const productId = "{{ product.id }}"; // Get ID from template
+
+        try {
+            const response = await fetch(`/reviews/${productId}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    rating: parseInt(rating),
+                    comment: comment
+                })
+            });
+
+            if (response.ok) {
+                msg.innerHTML = `<div class="alert alert-success">Review submitted! Reloading...</div>`;
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                const data = await response.json();
+                msg.innerHTML = `<div class="alert alert-danger">Error: ${data.detail}</div>`;
+            }
+        } catch (error) {
+            console.error(error);
+            msg.innerHTML = `<div class="alert alert-danger">Connection Error</div>`;
+        }
+    });
+</script>
+{% endblock %}

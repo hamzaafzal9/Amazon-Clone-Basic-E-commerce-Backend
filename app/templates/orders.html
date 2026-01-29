@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}My Orders - Amazon Clone{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">My Orders</h2>
+
+    <div class="row">
+        <div class="col-md-10 mx-auto">
+            <div id="orders-container">
+                <div class="text-center py-5">Loading orders...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", async () => {
+        const container = document.getElementById("orders-container");
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            window.location.href = "/login";
+            return;
+        }
+
+        try {
+            const response = await fetch("/orders/my-orders", {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                const orders = await response.json();
+
+                if (orders.length === 0) {
+                    container.innerHTML = `<div class="alert alert-info">You haven't placed any orders yet.</div>`;
+                    return;
+                }
+
+                let html = "";
+                orders.forEach(order => {
+                    // Format date nicely
+                    const date = new Date(order.created_at).toLocaleDateString();
+
+                    html += `
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header d-flex justify-content-between bg-light">
+                        <div>
+                            <span class="text-muted small">ORDER PLACED</span><br>
+                            <span class="fw-bold">${date}</span>
+                        </div>
+                        <div>
+                            <span class="text-muted small">TOTAL</span><br>
+                            <span class="fw-bold">$${(order.total_amount / 100).toFixed(2)}</span>
+                        </div>
+                        <div>
+                            <span class="text-muted small">ORDER # ${order.id}</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title text-success fw-bold">${order.status}</h5>
+                        <p class="card-text">Thank you for your purchase.</p>
+                        </div>
+                </div>`;
+                });
+
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = `<div class="alert alert-danger">Failed to load orders.</div>`;
+            }
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = `<div class="alert alert-danger">Error loading data.</div>`;
+        }
+    });
+</script>
+{% endblock %}

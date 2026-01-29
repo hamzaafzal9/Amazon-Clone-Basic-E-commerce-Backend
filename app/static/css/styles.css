@@ -1,0 +1,23 @@
+/* app/static/css/styles.css */
+
+.navbar-amazon {
+    background-color: #131921;
+    color: white;
+}
+
+.nav-link {
+    color: white !important;
+}
+
+.footer {
+    background-color: #232f3e;
+    color: white;
+    padding: 20px;
+    margin-top: 50px;
+}
+
+.card-img-top {
+    height: 200px;
+    object-fit: contain;
+    padding: 10px;
+}
